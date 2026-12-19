@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tesla sign-in callback</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; color: #222; }
+  label { display: block; font-weight: 600; margin: 18px 0 6px; }
+  textarea, input { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 14px; padding: 8px; }
+  button { margin-top: 6px; padding: 8px 14px; font-size: 14px; cursor: pointer; }
+  .msg { color: #0a7; font-size: 13px; margin-left: 8px; }
+  .warn { color: #b00; }
+</style>
+</head>
+<body>
+<h1>Tesla sign-in callback</h1>
+<p id="status">Copy the values below and paste them to Diane.</p>
+
+<label for="url">Full callback URL</label>
+<textarea id="url" rows="4" readonly></textarea>
+<button type="button" data-copy="url">Copy URL</button><span class="msg" id="url-msg"></span>
+
+<label for="code">Authorization code</label>
+<input id="code" readonly>
+<button type="button" data-copy="code">Copy code</button><span class="msg" id="code-msg"></span>
+
+<label for="state">State</label>
+<input id="state" readonly>
+
+<script>
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  var code = params.get("code") || "";
+  var state = params.get("state") || "";
+  var err = params.get("error");
+  document.getElementById("url").value = window.location.href;
+  document.getElementById("code").value = code;
+  document.getElementById("state").value = state;
+  if (err) {
+    var s = document.getElementById("status");
+    s.textContent = "Tesla returned an error: " + err + (params.get("error_description") ? " (" + params.get("error_description") + ")" : "");
+    s.className = "warn";
+  } else if (!code) {
+    document.getElementById("status").textContent = "No authorization code found in this URL.";
+  }
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+    return new Promise(function (resolve, reject) {
+      var t = document.createElement("textarea");
+      t.value = text; document.body.appendChild(t); t.select();
+      try { document.execCommand("copy") ? resolve() : reject(); } catch (e) { reject(e); }
+      document.body.removeChild(t);
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("button[data-copy]"), function (btn) {
+    btn.addEventListener("click", function () {
+      var id = btn.getAttribute("data-copy");
+      var msg = document.getElementById(id + "-msg");
+      copyText(document.getElementById(id).value).then(function () { msg.textContent = "Copied"; }, function () { msg.textContent = "Copy failed, select the text and copy it manually"; });
+    });
+  });
+})();
+</script>
+</body>
+</html>
